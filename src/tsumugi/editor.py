@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from itertools import count
 from pathlib import Path
 
@@ -26,6 +27,22 @@ def file_sig(path: Path) -> tuple[int, int] | None:
     except OSError:
         return None
     return (st.st_mtime_ns, st.st_size)
+
+
+def _search_pattern(needle: str) -> re.Pattern[str]:
+    """needle をそのまま探すパターン。大文字を含まなければ大文字小文字を区別しない。"""
+    flags = 0 if any(c.isupper() for c in needle) else re.IGNORECASE
+    return re.compile(re.escape(needle), flags)
+
+
+def _rsearch(pattern: re.Pattern[str], line: str, end: int) -> int | None:
+    """line[:end] の中で最後に始まる一致の位置（重なった一致も見る。rfind と同じ）。"""
+    last = None
+    pos = 0
+    while (m := pattern.search(line, pos, end)) is not None:
+        last = m.start()
+        pos = last + 1
+    return last
 
 
 class Buffer(TextArea):
@@ -325,28 +342,31 @@ class Buffer(TextArea):
         self.move_cursor((target, col))
 
     # ---- 検索 ----
+    # 探す文字列に大文字がなければ大文字小文字を区別しない（vim の smartcase）。
+    # IGNORECASE は1文字ずつ対応させるので、一致の長さはいつも needle の長さになる
 
     def find(self, needle: str, start: tuple[int, int], forward: bool = True) -> bool:
         """start から needle を探して選択する。見つからなければ False。末尾で折り返す。"""
         if not needle:
             return False
+        pattern = _search_pattern(needle)
         lines = self.document.lines
         n = len(lines)
         srow, scol = start
         if forward:
             order = [(srow, scol)] + [((srow + i) % n, 0) for i in range(1, n + 1)]
             for row, col in order:
-                idx = lines[row].find(needle, col)
-                if idx >= 0:
-                    self._select_match(row, idx, needle)
+                m = pattern.search(lines[row], col)
+                if m:
+                    self._select_match(row, m.start(), needle)
                     return True
         else:
             order = [(srow, scol)] + [((srow - i) % n, None) for i in range(1, n + 1)]
             for row, col in order:
                 line = lines[row]
                 end = len(line) if col is None else col
-                idx = line.rfind(needle, 0, end)
-                if idx >= 0:
+                idx = _rsearch(pattern, line, end)
+                if idx is not None:
                     self._select_match(row, idx, needle)
                     return True
         return False
@@ -366,8 +386,8 @@ class Buffer(TextArea):
 
     def find_index(self, needle: str, start: int, limit: int) -> int | None:
         """start 以降で最初の needle の位置。limit 以降から始まるものは見ない。折り返さない。"""
-        idx = self.text.find(needle, start)
-        return idx if 0 <= idx < limit else None
+        m = _search_pattern(needle).search(self.text, start)
+        return m.start() if m and m.start() < limit else None
 
     def select_index(self, index: int, length: int) -> None:
         self.selection = Selection(

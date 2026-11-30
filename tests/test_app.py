@@ -172,6 +172,42 @@ async def test_find() -> None:
         assert buf.selection == Selection((2, 4), (2, 7))
 
 
+async def test_find_lowercase_ignores_case() -> None:
+    app = make_app()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        buf = editor(app).current
+        buf.text = "Foo foo FOO\n"
+        buf.move_cursor((0, 0))
+        await pilot.press("ctrl+f", "f", "o", "o", "enter")
+        assert buf.selection == Selection((0, 0), (0, 3))
+        await pilot.press("ctrl+n")
+        assert buf.selection == Selection((0, 4), (0, 7))
+        await pilot.press("ctrl+n")
+        assert buf.selection == Selection((0, 8), (0, 11))
+        await pilot.press("ctrl+p")
+        assert buf.selection == Selection((0, 4), (0, 7))
+        await pilot.press("ctrl+p")
+        assert buf.selection == Selection((0, 0), (0, 3))
+
+
+async def test_find_uppercase_respects_case() -> None:
+    app = make_app()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        buf = editor(app).current
+        buf.text = "foo Foo FOO Foo\n"
+        buf.move_cursor((0, 0))
+        await pilot.press("ctrl+f", "F", "o", "o", "enter")
+        assert buf.selection == Selection((0, 4), (0, 7))
+        await pilot.press("ctrl+n")
+        assert buf.selection == Selection((0, 12), (0, 15))
+        await pilot.press("ctrl+n")  # 折り返しても foo と FOO は飛ばす
+        assert buf.selection == Selection((0, 4), (0, 7))
+        await pilot.press("ctrl+p")
+        assert buf.selection == Selection((0, 12), (0, 15))
+
+
 async def test_explorer_opens_file_in_new_tab(tmp_path: Path) -> None:
     (tmp_path / "sub").mkdir()
     (tmp_path / "sub" / "b.txt").write_text("bee")

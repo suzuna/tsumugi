@@ -70,6 +70,32 @@ async def test_replace_all_is_one_undo() -> None:
         assert buf.text == "a x a\nx\na a\n"
 
 
+async def test_replace_lowercase_ignores_case() -> None:
+    app = make_app()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        buf = _buffer(app, "Foo foo\nFOO fOo\n")
+        await _start(pilot, app, "foo", "bar")
+        assert buf.selection == Selection((0, 0), (0, 3))
+        await pilot.press("y", "n", "a")
+        await pilot.pause()
+        assert buf.text == "bar foo\nbar bar\n"
+        assert "Replaced 3 occurrences" in _message(app)
+
+
+async def test_replace_uppercase_respects_case() -> None:
+    app = make_app()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        buf = _buffer(app, "foo Foo FOO Foo\n")
+        await _start(pilot, app, "Foo", "Bar")
+        assert buf.selection == Selection((0, 4), (0, 7))
+        await pilot.press("a")
+        await pilot.pause()
+        assert buf.text == "foo Bar FOO Bar\n"
+        assert "Replaced 2 occurrences" in _message(app)
+
+
 async def test_replace_esc_keeps_done_ones() -> None:
     app = make_app()
     async with app.run_test() as pilot:
