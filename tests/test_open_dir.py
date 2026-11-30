@@ -340,4 +340,4 @@ async def test_overlay_g_tree_keys_do_not_fire_while_typing(root: Path) -> None:
         assert inp.value == "os."
         assert screen.root == root
         assert not screen.sort_desc
-        assert not screen.show_hidden
+        assert screen.show_hidden

@@ -3,6 +3,7 @@
 例:
     sidebar = false             # 起動時にサイドバーを開かない（既定は true）
     tree_sort = "desc"          # ツリーの名前順 asc / desc（既定は asc）
+    tree_show_hidden = false    # ツリーに隠しファイルを出さない（既定は true）
     soft_wrap = true            # 長い行を右端で折り返す（既定は false）
     css = "style.tcss"          # 見た目のカスタム CSS（相対パスは設定ファイルのディレクトリ基準）
     mkparents = true            # 保存先のフォルダがなければ作る（既定は false、micro と同じ）
@@ -22,6 +23,7 @@ from pathlib import Path
 class Config:
     sidebar: bool = True
     tree_sort: str = "asc"
+    tree_show_hidden: bool = True
     soft_wrap: bool = False
     css: Path | None = None
     mkparents: bool = False
@@ -49,6 +51,7 @@ def load_config(path: Path | None = None) -> Config:
     # 項目ごとに独立して読む（ある項目が不正でも、ほかの項目は効く）
     _read_sidebar(data, path, config)
     _read_tree_sort(data, path, config)
+    _read_tree_show_hidden(data, path, config)
     _read_soft_wrap(data, path, config)
     _read_css(data, path, config)
     _read_mkparents(data, path, config)
@@ -75,6 +78,16 @@ def _read_tree_sort(data: dict, path: Path, config: Config) -> None:
         config.warnings.append(f'{path}: tree_sort must be "asc" or "desc"')
         return
     config.tree_sort = order
+
+
+def _read_tree_show_hidden(data: dict, path: Path, config: Config) -> None:
+    value = data.get("tree_show_hidden")
+    if value is None:
+        return
+    if not isinstance(value, bool):
+        config.warnings.append(f"{path}: tree_show_hidden must be true or false")
+        return
+    config.tree_show_hidden = value
 
 
 def _read_soft_wrap(data: dict, path: Path, config: Config) -> None:

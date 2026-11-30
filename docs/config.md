@@ -9,6 +9,9 @@ sidebar = false
 # ツリーの名前順 "asc" / "desc"（既定は "asc"）
 tree_sort = "desc"
 
+# ツリーに隠しファイル・隠しフォルダを出さない（既定は true。起動後も . で切り替えられる）
+tree_show_hidden = false
+
 # 長い行を右端で折り返す（既定は false）
 soft_wrap = true
 

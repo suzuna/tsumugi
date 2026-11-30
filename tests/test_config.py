@@ -103,6 +103,27 @@ def test_tree_sort_invalid_warns(xdg: Path, value: str) -> None:
     assert config.warnings
 
 
+@pytest.mark.parametrize("value", [True, False])
+def test_tree_show_hidden(xdg: Path, value: bool) -> None:
+    xdg.write_text(f"tree_show_hidden = {str(value).lower()}\n")
+    config = load_config()
+    assert config.tree_show_hidden is value
+    assert config.warnings == []
+
+
+def test_tree_show_hidden_defaults_to_true(xdg: Path) -> None:
+    xdg.write_text("# empty\n")
+    assert load_config().tree_show_hidden is True
+
+
+@pytest.mark.parametrize("value", ['"yes"', "1"])
+def test_tree_show_hidden_invalid_warns(xdg: Path, value: str) -> None:
+    xdg.write_text(f"tree_show_hidden = {value}\n")
+    config = load_config()
+    assert config.tree_show_hidden is True
+    assert config.warnings
+
+
 def test_soft_wrap(xdg: Path) -> None:
     xdg.write_text("soft_wrap = true\n")
     config = load_config()

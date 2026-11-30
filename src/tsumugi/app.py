@@ -163,7 +163,7 @@ class EditorScreen(Screen[None]):
         self.cwd = Path.cwd().resolve()
         # ツリーの起点は起動したディレクトリ（`tsumugi <dir>` なら main で chdir 済み）
         self.explorer_root = self.cwd
-        self.explorer_show_hidden = False
+        self.explorer_show_hidden = config.tree_show_hidden
         self.explorer_sort_desc = config.tree_sort == "desc"
 
     def compose(self) -> ComposeResult:

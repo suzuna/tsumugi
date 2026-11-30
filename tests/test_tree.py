@@ -257,6 +257,35 @@ async def test_sort_order_shared_with_overlay(sortable: Path) -> None:
         assert _labels(side)[0] == "+ dir1/"
 
 
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        (Config(sidebar=False), ["+ .cache/", "+ sub/", "  .env", "  a.txt"]),
+        (
+            Config(sidebar=False, tree_show_hidden=False),
+            ["+ sub/", "  a.txt"],
+        ),
+    ],
+)
+async def test_tree_show_hidden_at_startup(
+    root: Path, config: Config, expected: list[str]
+) -> None:
+    (root / ".cache").mkdir()
+    (root / ".env").write_text("e")
+    os.chdir(root)
+    app = TsumugiApp([], system_clipboard=False, config=config)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("ctrl+e")
+        await pilot.pause(0.3)
+        tree = app.editor.sidebar.query_one(FileTree)
+        assert _labels(tree) == expected
+        # オーバーレイも同じ設定で開く
+        await pilot.press("ctrl+j", "ctrl+b")
+        await pilot.pause(0.3)
+        assert _labels(app.screen.query_one(FileTree)) == expected
+
+
 async def test_tree_sort_desc_at_startup(sortable: Path) -> None:
     os.chdir(sortable)
     app = TsumugiApp(
@@ -599,7 +628,7 @@ async def test_tree_keys_do_nothing_while_searching(jumpable: Path) -> None:
         await pilot.pause()
         # o で起点が変わらず、. で隠しファイルの表示も、s で並び順も変わらない
         assert ed.explorer_root == jumpable
-        assert not tree.show_hidden
+        assert tree.show_hidden
         assert not tree.sort_desc
         # d / m / r の入力欄も出ない
         assert not ed.infobar.active
